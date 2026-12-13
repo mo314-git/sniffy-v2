@@ -4,6 +4,7 @@ const express = require("express");
 const http = require("http");
 const crypto = require("crypto");
 const cors = require("cors");
+const path = require("path");
 const { Server } = require("socket.io");
 const { MongoClient } = require("mongodb");
 
@@ -65,6 +66,8 @@ if (CONTROL_PIN.length < 6) {
 const app = express();
 app.use(cors({ origin: ORIGINS }));
 app.use(express.json());
+// dashboard page at the root address
+app.use(express.static(path.join(__dirname, "..", "frontend")));
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: ORIGINS } });
 
