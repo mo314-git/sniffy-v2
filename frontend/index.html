@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sniffy | Epic AI-IoT Core</title>
+
+    <!-- Tailwind CSS for utility classes layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for Live Data -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-base: #070a13;
+            --panel-bg: rgba(15, 20, 35, 0.4);
+            --panel-border: rgba(255, 87, 34, 0.2);
+            --primary: #ff5722;
+            --primary-glow: rgba(255, 87, 34, 0.6);
+            --danger: #ff1744;
+            --danger-glow: rgba(255, 23, 68, 0.8);
+            --success: #00e676;
+            --warning: #ffea00;
+            --text-main: #e2e8f0;
+            --text-muted: #828ca1;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: 'Rajdhani', sans-serif;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(255, 87, 34, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(255, 23, 68, 0.05), transparent 25%);
+            background-size: cover;
+        }
+
+        h1, h2, h3, .orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,87,34,0.5), transparent);
+        }
+
+        /* Sidebar styling */
+        .sidebar {
+            width: 280px;
+            background: rgba(8, 11, 20, 0.8);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            z-index: 50;
+        }
+
+        .logo-container {
+            padding: 30px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: var(--primary);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px var(--primary-glow);
+            font-size: 20px; color: #fff;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .nav-item {
+            padding: 18px 25px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-item i { width: 20px; text-align: center; font-size: 18px; }
+
+        .nav-item:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+            background: linear-gradient(90deg, rgba(255, 87, 34, 0.1) 0%, transparent 100%);
+            text-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0; width: 4px;
+            background: var(--primary);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        /* Main Area */
+        .main-content {
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* View Transitions */
+        .tab-view {
+            display: none;
+            animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .tab-view.active { display: block; }
+
+        @keyframes slideUpFade {
+            0% { opacity: 0; transform: translateY(30px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* Neon Texts */
+        .neon-text-orange { text-shadow: 0 0 15px var(--primary-glow), 0 0 30px var(--primary-glow); color: #fff; }
+        .neon-text-red { text-shadow: 0 0 15px var(--danger-glow), 0 0 30px var(--danger-glow); color: #fff; }
+
+        /* Actuator Toggles (Cyberpunk Style) */
+        .cyber-toggle {
+            position: relative; width: 60px; height: 30px;
+            appearance: none; background: rgba(255, 255, 255, 0.1);
+            border-radius: 30px; outline: none; cursor: pointer;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+            transition: 0.4s;
+        }
+        .cyber-toggle::after {
+            content: ''; position: absolute;
+            width: 24px; height: 24px; border-radius: 50%;
+            top: 3px; left: 3px; background: #fff;
+            transition: 0.4s; box-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+        .cyber-toggle:checked { background: var(--primary); box-shadow: 0 0 15px var(--primary-glow); }
+        .cyber-toggle:checked::after { transform: translateX(30px); background: #fff; }
+
+        .toggle-danger:checked { background: var(--danger); box-shadow: 0 0 15px var(--danger-glow); }
+
+        /* Evacuate Ring */
+        .evac-ring-container {
+            position: relative; width: 350px; height: 350px; margin: 40px auto;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .evac-ring {
+            position: absolute; inset: 0;
+            border-radius: 50%; border: 4px dashed var(--danger);
+            animation: spinRing 20s linear infinite, pulseRing 1.5s ease-in-out infinite alternate;
+        }
+        .evac-ring-inner {
+            position: absolute; inset: 20px;
+            border-radius: 50%; border: 2px solid rgba(255, 23, 68, 0.3);
+            background: radial-gradient(circle, rgba(255, 23, 68, 0.1) 0%, transparent 70%);
+        }
+        .countdown-text { font-size: 72px; font-weight: 900; letter-spacing: 4px; z-index: 10; }
+
+        @keyframes spinRing { 100% { transform: rotate(360deg); } }
+        @keyframes pulseRing {
+            0% { box-shadow: 0 0 20px rgba(255, 23, 68, 0.2), inset 0 0 20px rgba(255, 23, 68, 0.2); }
+            100% { box-shadow: 0 0 60px var(--danger-glow), inset 0 0 60px var(--danger-glow); border-color: #ff5252; }
+        }
+
+        /* Alert Flashing Background */
+        .bg-flash {
+            animation: bgFlash 2s infinite;
+        }
+        @keyframes bgFlash {
+            0%, 100% { background-color: var(--bg-base); }
+            50% { background-color: rgba(255, 23, 68, 0.08); }
+        }
+
+        /* Anomaly Score Bar */
+        .score-bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;}
+        .score-bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+
+        /* Pocket Alerts */
+        .alert-feed { display: flex; flex-direction: column; gap: 15px; }
+        .alert-card {
+            background: rgba(20, 25, 40, 0.7); border-left: 4px solid; padding: 15px 20px;
+            border-radius: 8px; backdrop-filter: blur(10px);
+            animation: slideInRight 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            opacity: 0; transform: translateX(50px);
+        }
+        @keyframes slideInRight { to { opacity: 1; transform: translateX(0); } }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+    </style></head>
+<body>
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="logo-container">
+            <div class="logo-icon"><i class="fa-solid fa-fire-flame-curved"></i></div>
+            <div>
+                <h1 class="text-2xl font-bold text-white tracking-widest uppercase">Sniffy</h1>
+                <p class="text-[10px] text-[var(--primary)] uppercase tracking-[0.2em] font-bold">AI-IoT Core</p>
+            </div>
+        </div>
+
+        <div class="flex flex-col mt-6 gap-2">
+            <div class="nav-item active" onclick="switchTab('tab-command', this)">
+                <i class="fa-solid fa-satellite-dish"></i> Command
+            </div>
+            <div class="nav-item" id="nav-alarm" onclick="switchTab('tab-alarm', this)">
+                <i class="fa-solid fa-triangle-exclamation text-red-500"></i> Alarm
+                <span id="alarm-badge" class="hidden ml-auto text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--danger)] text-white">LIVE</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('tab-stages', this)">
+                <i class="fa-solid fa-layer-group"></i> Safety States
+            </div>
+        </div>
+
+        <div class="mt-auto p-6">
+            <div class="glass-panel p-4 text-center">
+                <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">Backend</p>
+                <div id="conn-state" class="font-bold flex items-center justify-center gap-2 text-gray-400">
+                    <span class="w-2 h-2 rounded-full bg-gray-500"></span>
+                    DISCONNECTED
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content" id="mainArea">
+
+        <!-- ==================== TAB 1: COMMAND ==================== -->
+        <section id="tab-command" class="tab-view active">
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white mb-2 orbitron">Command Center</h2>
+                <p class="text-gray-400 font-medium">Live telemetry from the device, with the model&rsquo;s read on it</p>
+            </header>
+
+            <!-- Connection bar -->
+            <div class="glass-panel p-4 mb-6 flex flex-wrap items-end gap-4">
+                <div class="flex-1 min-w-[220px]">
+                    <label class="text-[11px] uppercase tracking-widest text-gray-400 font-bold">Backend URL</label>
+                    <input id="in-api" type="text" value="https://sniffy-production-712a75f3.up.railway.app"
+                        class="w-full mt-1 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.15)] rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-[var(--primary)]">
+                </div>
+                <div class="flex-1 min-w-[200px]">
+                    <label class="text-[11px] uppercase tracking-widest text-gray-400 font-bold">Device code</label>
+                    <input id="in-code" type="text" placeholder="paste from the simulator output"
+                        class="w-full mt-1 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.15)] rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-[var(--primary)]">
+                </div>
+                <button onclick="connect()" class="px-6 py-2 bg-[var(--primary)] text-white font-bold rounded orbitron uppercase tracking-wider hover:brightness-110 active:scale-95 transition">
+                    Connect
+                </button>
+                <div id="conn-msg" class="w-full text-xs text-gray-500 font-mono"></div>
+            </div>
+
+            <!-- Stat cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-5 mb-6">
+                <div class="glass-panel p-5">
+                    <h3 class="text-[11px] uppercase tracking-widest text-gray-400 font-bold mb-2">Temperature</h3>
+                    <div class="text-3xl font-bold text-white orbitron" id="live-temp">--</div>
+                </div>
+                <div class="glass-panel p-5">
+                    <h3 class="text-[11px] uppercase tracking-widest text-gray-400 font-bold mb-2">Gas TVOC</h3>
+                    <div class="text-3xl font-bold text-white orbitron" id="live-tvoc">--</div>
+                </div>
+                <div class="glass-panel p-5">
+                    <h3 class="text-[11px] uppercase tracking-widest text-gray-400 font-bold mb-2">eCO2</h3>
+                    <div class="text-3xl font-bold text-white orbitron" id="live-eco2">--</div>
+                </div>
+                <div class="glass-panel p-5">
+                    <h3 class="text-[11px] uppercase tracking-widest text-gray-400 font-bold mb-2">PM2.5</h3>
+                    <div class="text-3xl font-bold text-white orbitron" id="live-pm25">--</div>
+                </div>
+            </div>
+
+            <div id="model-banner" class="hidden glass-panel p-4 border-l-4 border-l-[var(--primary)] flex items-start gap-4">
+                <i class="fa-solid fa-eye text-2xl mt-1" style="color:var(--primary)"></i>
+                <div>
+                    <div id="model-banner-title" class="font-bold text-white">Model sees more than the device</div>
+                    <div id="model-banner-sub" class="text-sm text-gray-400 mt-1">Monitoring only. Nothing physical changes until the device&rsquo;s own thresholds trip.</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Stage + chart -->
+                <div class="glass-panel p-6 lg:col-span-2">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-[11px] uppercase tracking-widest text-gray-400 font-bold">Device decision</p>
+                            <div id="stage-name" class="text-4xl font-black orbitron text-gray-500 leading-tight">Waiting</div>
+                            <p id="stage-sub" class="text-sm text-gray-400 font-mono mt-1">no readings yet</p>
+                            <p id="local-rule" class="text-sm font-bold mt-1">Model (server): --</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[11px] uppercase tracking-widest text-gray-400 font-bold">Confidence</p>
+                            <div id="stage-conf" class="text-3xl font-bold orbitron text-white">--</div>
+                        </div>
+                    </div>
+                    <div class="h-[260px]"><canvas id="liveChart"></canvas></div>
+                </div>
+
+                <!-- Actuators -->
+                <div class="glass-panel p-6">
+                    <p class="text-[11px] uppercase tracking-widest text-gray-400 font-bold mb-4">Actuators</p>
+                    <div class="flex items-center gap-4 mb-5">
+                        <div id="led-siren" class="w-14 h-14 rounded-full border-2 border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.04)] flex items-center justify-center text-2xl text-gray-600 transition-all">
+                            <i class="fa-solid fa-bullhorn"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-white">Siren</div>
+                            <div id="led-siren-txt" class="text-xs font-mono text-gray-500">OFF</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 mb-5">
+                        <div id="led-valve" class="w-14 h-14 rounded-full border-2 border-[rgba(0,230,118,0.6)] bg-[rgba(0,230,118,0.12)] flex items-center justify-center text-2xl text-[var(--success)] transition-all">
+                            <i class="fa-solid fa-faucet-drip"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-white">Gas valve</div>
+                            <div id="led-valve-txt" class="text-xs font-mono text-[var(--success)]">OPEN</div>
+                        </div>
+                    </div>
+                    <p class="text-[11px] uppercase tracking-widest text-gray-400 font-bold mb-2">Window</p>
+                    <div class="score-bar-bg"><div class="score-bar-fill bg-[var(--primary)]" id="win-bar" style="width:0%"></div></div>
+                    <p id="win-txt" class="text-xs font-mono text-gray-500 mt-2">0 / 120 readings</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: ALARM ==================== -->
+        <section id="tab-alarm" class="tab-view">
+            <div class="flex flex-col items-center justify-center min-h-[78vh] text-center">
+                <div id="alarm-chip" class="mb-4 inline-block px-4 py-1 rounded bg-[rgba(255,23,68,0.1)] border border-[rgba(255,23,68,0.5)] text-[var(--danger)] font-bold tracking-widest">
+                    <i class="fa-solid fa-radiation mr-2"></i> <span id="alarm-chip-txt">NO ACTIVE ALERT</span>
+                </div>
+
+                <h2 id="alarm-title" class="text-5xl font-bold text-white mb-3 orbitron uppercase">Standby</h2>
+                <p id="alarm-desc" class="text-gray-400 text-lg max-w-2xl mx-auto mb-8">
+                    The device has not reached pre-fire or fire. This page activates by itself when it does.
+                </p>
+
+                <div class="evac-ring-container mb-8">
+                    <div class="evac-ring" id="evac-ring"></div>
+                    <div class="evac-ring-inner"></div>
+                    <div class="relative z-10 flex flex-col items-center">
+                        <div class="text-sm font-bold text-[var(--danger)] uppercase tracking-[0.3em] mb-2">Time in state</div>
+                        <div class="countdown-text orbitron text-white" id="alarm-timer">00:00</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-4 justify-center items-end">
+                    <div>
+                        <label class="text-[11px] uppercase tracking-widest text-gray-400 font-bold block mb-1">Control PIN</label>
+                        <input id="in-pin" type="password" placeholder="x-control-pin"
+                            class="bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.15)] rounded px-3 py-2 text-white font-mono text-sm outline-none focus:border-[var(--primary)]">
+                    </div>
+                    <button onclick="sendCommand('siren_on')" class="px-6 py-3 bg-[var(--danger)] text-white font-bold rounded-lg orbitron uppercase tracking-wider hover:brightness-110 active:scale-95 transition">
+                        <i class="fa-solid fa-bullhorn mr-2"></i> Siren on
+                    </button>
+                    <button onclick="sendCommand('valve_close')" class="px-6 py-3 bg-[var(--warning)] text-black font-bold rounded-lg orbitron uppercase tracking-wider hover:brightness-110 active:scale-95 transition">
+                        <i class="fa-solid fa-faucet mr-2"></i> Close valve
+                    </button>
+                    <button onclick="sendCommand('siren_off')" class="px-6 py-3 bg-transparent border-2 border-[rgba(255,255,255,0.25)] text-white font-bold rounded-lg orbitron uppercase tracking-wider hover:bg-[rgba(255,255,255,0.08)] transition">
+                        Silence
+                    </button>
+                    <button onclick="sendCommand('valve_open')" class="px-6 py-3 bg-transparent border-2 border-[rgba(255,255,255,0.25)] text-white font-bold rounded-lg orbitron uppercase tracking-wider hover:bg-[rgba(255,255,255,0.08)] transition">
+                        Reopen valve
+                    </button>
+                </div>
+                <p id="cmd-msg" class="text-xs font-mono text-gray-500 mt-4 h-5"></p>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: SAFETY STATES ==================== -->
+        <section id="tab-stages" class="tab-view">
+            <header class="mb-8 text-center">
+                <h2 class="text-3xl font-bold text-white mb-2 orbitron">The 4 Classes of the Model</h2>
+                <p class="text-gray-400 font-medium max-w-2xl mx-auto">
+                    The classifier was trained on four labelled classes. Every decision is one of these, taken over a window of 120 readings.
+                </p>
+            </header>
+
+            <div class="max-w-4xl mx-auto flex flex-col gap-4" id="stage-cards">
+                <div class="glass-panel p-5 flex items-center gap-6 border-l-4 border-l-[var(--success)] stage-card" data-stage="0">
+                    <div class="w-16 h-16 rounded-2xl bg-[rgba(0,230,118,0.1)] border border-[var(--success)] text-[var(--success)] flex items-center justify-center text-3xl font-bold">0</div>
+                    <div>
+                        <h3 class="text-xl font-bold text-[var(--success)] orbitron tracking-wide mb-1">Safe</h3>
+                        <p class="text-gray-400 text-sm">The window looks like clean air. Monitoring only, siren off, gas valve open.</p>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-5 flex items-center gap-6 border-l-4 border-l-blue-500 stage-card" data-stage="1">
+                    <div class="w-16 h-16 rounded-2xl bg-[rgba(59,130,246,0.1)] border border-blue-500 text-blue-400 flex items-center justify-center text-3xl font-bold">1</div>
+                    <div>
+                        <h3 class="text-xl font-bold text-blue-400 orbitron tracking-wide mb-1">Elevated</h3>
+                        <p class="text-gray-400 text-sm">Readings drift above the baseline but stay below alarm level. Still no actuator action.</p>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-5 flex items-center gap-6 border-l-4 border-l-[var(--primary)] stage-card" data-stage="2">
+                    <div class="w-16 h-16 rounded-2xl bg-[rgba(255,87,34,0.15)] border border-[var(--primary)] text-[var(--primary)] flex items-center justify-center text-3xl font-bold">2</div>
+                    <div>
+                        <h3 class="text-xl font-bold text-[var(--primary)] orbitron tracking-wide mb-1">Pre-fire</h3>
+                        <p class="text-gray-400 text-sm">Gas and smoke climbing toward combustion conditions. Siren and buzzer switch on.</p>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-5 flex items-center gap-6 border-l-4 border-l-[var(--danger)] stage-card" data-stage="3">
+                    <div class="w-16 h-16 rounded-2xl bg-[rgba(255,23,68,0.15)] border border-[var(--danger)] text-[var(--danger)] flex items-center justify-center text-3xl font-bold">3</div>
+                    <div>
+                        <h3 class="text-xl font-bold text-[var(--danger)] orbitron tracking-wide mb-1">Fire</h3>
+                        <p class="text-gray-400 text-sm">Fire signature in the window. Siren on and the gas valve closes until the reading drops back.</p>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-center text-xs text-gray-600 mt-8 font-mono">
+                Academic prototype. Sensor values come from the simulation, not from a calibrated instrument. Not a certified fire alarm.
+            </p>
+        </section>
+
+    </main>
+
+    <script>
+    'use strict';
+
+    const API_DEFAULT = 'https://sniffy-production-712a75f3.up.railway.app';
+    const STAGE_NAMES = ['Safe', 'Elevated', 'Pre-fire', 'Fire'];
+    const STAGE_COLORS = ['#00e676', '#3b82f6', '#ff5722', '#ff1744'];
+    let deviceCode = '';
+    let pollTimer = null;
+    let valveOpen = true;
+    let stageEnteredAt = null;
+    let lastStage = null;
+    let autoOpened = false;
+    // a decision is only accepted after it repeats 3 times in a row
+    let modelPending = null;
+    let modelCount = 0;
+    let modelConfirmed = null;
+    let lastReadingTs = 0;
+
+    const $ = (id) => document.getElementById(id);
+    const api = () => ($('in-api').value || API_DEFAULT).replace(/\/+$/, '');
+
+    function switchTab(targetId, btnElement) {
+        document.querySelectorAll('.tab-view').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        $(targetId).classList.add('active');
+        btnElement.classList.add('active');
+        document.body.classList.toggle('bg-flash', targetId === 'tab-alarm');
+        if (targetId === 'tab-command' && window.liveChartInstance) window.liveChartInstance.resize();
+    }
+
+    function setConn(ok, text) {
+        const el = $('conn-state');
+        if (ok) {
+            el.className = 'font-bold flex items-center justify-center gap-2 text-[var(--success)]';
+            el.innerHTML = '<span class="w-2 h-2 rounded-full bg-[var(--success)] animate-pulse"></span> ' + text;
+        } else {
+            el.className = 'font-bold flex items-center justify-center gap-2 text-[var(--danger)]';
+            el.innerHTML = '<span class="w-2 h-2 rounded-full bg-[var(--danger)]"></span> ' + text;
+        }
+    }
+
+    function saveSettings() {
+        try {
+            localStorage.setItem('sniffy-api', $('in-api').value);
+            localStorage.setItem('sniffy-code', $('in-code').value);
+        } catch (e) {}
+    }
+
+    function loadSettings() {
+        try {
+            const a = localStorage.getItem('sniffy-api');
+            const c = localStorage.getItem('sniffy-code');
+            if (a) $('in-api').value = a;
+            if (c) $('in-code').value = c;
+        } catch (e) {}
+    }
+
+    async function fetchHistory() {
+        const r = await fetch(api() + '/api/devices/' + encodeURIComponent(deviceCode) + '/history?limit=120');
+        if (r.status === 404) throw new Error('unknown device code');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+    }
+
+    // Instant safety layer: a plain threshold on the newest reading.
+    // It does not wait for the 120-reading window, so the siren never lags the gas.
+    // These numbers are for the demo and must be calibrated on real sensors.
+    function localStage(r) {
+        const t = r.tvoc, p = r.pm25;
+        if (t >= 1400 || p >= 2.8) return 3;
+        if (t >= 900 || p >= 2.3) return 2;
+        if (t >= 500) return 1;
+        return 0;
+    }
+
+    function render(rows) {
+        if (!rows || !rows.length) {
+            $('stage-sub').textContent = 'no readings for this device yet';
+            return;
+        }
+        const last = rows[rows.length - 1];
+        const valid = last.status === 'ok' || last.held === true;
+        const stage = valid ? last.stage : null;
+        const local = localStage(last);
+
+        // count only genuinely new readings, never the same one twice
+        if (last.ts !== lastReadingTs) {
+            lastReadingTs = last.ts;
+            if (valid && stage !== null && stage !== undefined) {
+                if (stage === modelPending) modelCount++;
+                else { modelPending = stage; modelCount = 1; }
+                if (modelCount >= 3) modelConfirmed = stage;
+            } else {
+                modelPending = null;
+                modelCount = 0;
+                modelConfirmed = null;
+            }
+        }
+        const shownModel = modelConfirmed;
+        const eff = local;   // القرار للجهاز. الموديل بيتعرض بس ومش بيأثر في حاجة
+
+        $('live-temp').innerHTML = last.temperature.toFixed(1) + '<span class="text-base text-gray-500"> C</span>';
+        $('live-tvoc').innerHTML = Math.round(last.tvoc) + '<span class="text-base text-gray-500"> ppb</span>';
+        $('live-eco2').innerHTML = Math.round(last.eco2) + '<span class="text-base text-gray-500"> ppm</span>';
+        $('live-pm25').innerHTML = last.pm25.toFixed(1) + '<span class="text-base text-gray-500"> ug</span>';
+
+        const nameEl = $('stage-name');
+        nameEl.textContent = STAGE_NAMES[local];
+        nameEl.style.color = STAGE_COLORS[local];
+        nameEl.style.textShadow = '0 0 24px ' + STAGE_COLORS[local] + '66';
+        $('stage-conf').textContent = last.confidence != null ? Math.round(last.confidence * 100) + '%' : '--';
+        const modelKnown = (shownModel !== null && shownModel !== undefined);
+        $('local-rule').textContent = 'Model (server): ' + (modelKnown ? STAGE_NAMES[shownModel] : 'calibrating');
+        $('local-rule').style.color = modelKnown ? STAGE_COLORS[shownModel] : '#828ca1';
+
+        // Monitoring banner: the model is ahead of the device. Display only, never an action.
+        const gapUp = modelKnown && shownModel > local && local < 2;
+        const banner = $('model-banner');
+        if (gapUp) {
+            banner.classList.remove('hidden');
+            $('model-banner-title').textContent = 'Model sees ' + STAGE_NAMES[shownModel] + ', device still ' + STAGE_NAMES[local];
+            $('model-banner-sub').textContent = 'Monitoring only: the device keeps deciding. No siren, no valve change until its own thresholds trip.';
+        } else {
+            banner.classList.add('hidden');
+        }
+
+        const collected = last.collected != null ? last.collected : rows.length;
+        const needed = last.needed || 120;
+        $('win-bar').style.width = Math.min(100, collected / needed * 100) + '%';
+        $('win-txt').textContent = collected + ' / ' + needed + ' readings  |  status ' + (last.status || '-');
+        const confirmTxt = (valid && modelCount > 0 && modelCount < 3)
+            ? '  |  confirming ' + modelCount + '/3'
+            : '';
+        $('stage-sub').textContent = 'device rule, instant  |  ' + new Date(last.ts).toLocaleTimeString();
+
+        // actuators follow the same rule as the ESP32 firmware
+        const alarmOn = eff >= 2;
+        $('led-siren').className = 'w-14 h-14 rounded-full border-2 flex items-center justify-center text-2xl transition-all ' +
+            (alarmOn ? 'border-[var(--danger)] bg-[rgba(255,23,68,0.25)] text-[var(--danger)] shadow-[0_0_25px_var(--danger-glow)]' : 'border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.04)] text-gray-600');
+        $('led-siren-txt').textContent = alarmOn ? 'ON' : 'OFF';
+        $('led-siren-txt').style.color = alarmOn ? 'var(--danger)' : '#828ca1';
+
+        if (eff === 3) valveOpen = false;
+        else if (eff < 2) valveOpen = true;
+        $('led-valve').className = 'w-14 h-14 rounded-full border-2 flex items-center justify-center text-2xl transition-all ' +
+            (valveOpen ? 'border-[rgba(0,230,118,0.6)] bg-[rgba(0,230,118,0.12)] text-[var(--success)]' : 'border-[rgba(255,23,68,0.6)] bg-[rgba(255,23,68,0.15)] text-[var(--danger)] shadow-[0_0_25px_rgba(255,23,68,0.5)]');
+        $('led-valve-txt').textContent = valveOpen ? 'OPEN' : 'CLOSED';
+        $('led-valve-txt').style.color = valveOpen ? 'var(--success)' : 'var(--danger)';
+
+        // stage bookkeeping + alarm page
+        const shownStage = eff;
+        if (shownStage !== lastStage) {
+            lastStage = shownStage;
+            stageEnteredAt = Date.now();
+        }
+        const active = eff >= 2;
+        $('alarm-badge').classList.toggle('hidden', !active);
+        $('alarm-chip').style.opacity = active ? '1' : '0.45';
+        $('alarm-chip-txt').textContent = active ? 'STAGE ' + eff + ': ' + STAGE_NAMES[eff].toUpperCase() : 'NO ACTIVE ALERT';
+        $('alarm-title').textContent = active ? STAGE_NAMES[eff] : 'Standby';
+        $('alarm-title').style.color = active ? STAGE_COLORS[eff] : '#ffffff';
+        const modelSays = shownModel !== null && shownModel >= 2;
+        $('alarm-desc').textContent = !active
+            ? 'Nothing above the alarm level right now. This page opens by itself the moment the threshold or the model says so.'
+            : (modelSays
+                ? (eff === 3
+                    ? 'The model sees a fire signature in the last ' + needed + ' readings. The gas valve is closed and the siren is on.'
+                    : 'The model sees gas and smoke climbing toward combustion. The siren is on and the valve is still open.')
+                : 'The instant threshold on the newest reading is above the alarm level. The siren is on now; the model is still filling its window.');
+        if (active && !autoOpened) {
+            autoOpened = true;
+            const nav = $('nav-alarm');
+            switchTab('tab-alarm', nav);
+        }
+        if (!active) autoOpened = false;
+
+        // stage cards highlight
+        document.querySelectorAll('.stage-card').forEach((c) => {
+            const on = Number(c.dataset.stage) === eff;
+            c.style.boxShadow = on ? '0 0 28px ' + STAGE_COLORS[eff] + '55' : 'none';
+            c.style.transform = on ? 'scale(1.02)' : 'none';
+            c.style.transition = 'all .3s';
+        });
+
+        // chart
+        if (window.liveChartInstance) {
+            const labels = rows.map((r) => new Date(r.ts).toLocaleTimeString());
+            window.liveChartInstance.data.labels = labels;
+            window.liveChartInstance.data.datasets[0].data = rows.map((r) => r.tvoc);
+            window.liveChartInstance.data.datasets[1].data = rows.map((r) => r.eco2);
+            window.liveChartInstance.update('none');
+        }
+    }
+
+    async function tick() {
+        try {
+            const rows = await fetchHistory();
+            setConn(true, 'CONNECTED');
+            $('conn-msg').textContent = 'device ' + deviceCode + '  |  ' + rows.length + ' readings in the last window';
+            render(rows);
+        } catch (e) {
+            setConn(false, 'DISCONNECTED');
+            $('conn-msg').textContent = 'error: ' + e.message + '  (is the backend running on ' + api() + '?)';
+        }
+    }
+
+    function connect() {
+        deviceCode = $('in-code').value.trim();
+        if (!deviceCode) {
+            $('conn-msg').textContent = 'paste the device code from the simulator output first';
+            return;
+        }
+        saveSettings();
+        if (pollTimer) clearInterval(pollTimer);
+        tick();
+        pollTimer = setInterval(tick, 1000);
+    }
+
+    async function sendCommand(command) {
+        const pin = $('in-pin').value.trim();
+        if (!deviceCode) { $('cmd-msg').textContent = 'connect to a device first'; return; }
+        if (!pin) { $('cmd-msg').textContent = 'enter the control PIN first'; return; }
+        try {
+            const r = await fetch(api() + '/api/devices/' + encodeURIComponent(deviceCode) + '/commands', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-control-pin': pin },
+                body: JSON.stringify({ command })
+            });
+            const j = await r.json().catch(() => ({}));
+            $('cmd-msg').textContent = r.ok ? 'queued: ' + command : 'error ' + r.status + ': ' + (j.error || '');
+        } catch (e) {
+            $('cmd-msg').textContent = 'error: ' + e.message;
+        }
+    }
+
+    window.addEventListener('load', () => {
+        const ctx = document.getElementById('liveChart').getContext('2d');
+        let gradient = ctx.createLinearGradient(0, 0, 0, 300);
+        gradient.addColorStop(0, 'rgba(255, 87, 34, 0.45)');
+        gradient.addColorStop(1, 'rgba(255, 87, 34, 0.0)');
+
+        window.liveChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    { label: 'TVOC (ppb)', data: [], borderColor: '#ff5722', backgroundColor: gradient, borderWidth: 3, fill: true, tension: 0.35, pointRadius: 0 },
+                    { label: 'eCO2 (ppm)', data: [], borderColor: '#3b82f6', borderWidth: 2, fill: false, tension: 0.35, pointRadius: 0, yAxisID: 'y1' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 0 },
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { labels: { color: '#828ca1', font: { family: 'Rajdhani', weight: 'bold' } } } },
+                scales: {
+                    x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#828ca1', maxTicksLimit: 8, font: { family: 'Rajdhani' } } },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#828ca1', font: { family: 'Orbitron' } } },
+                    y1: { position: 'right', grid: { display: false }, ticks: { color: '#3b82f6', font: { family: 'Orbitron' } } }
+                }
+            }
+        });
+
+        setInterval(() => {
+            if (stageEnteredAt) {
+                const s = Math.floor((Date.now() - stageEnteredAt) / 1000);
+                $('alarm-timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+            }
+        }, 1000);
+
+        loadSettings();
+        if ($('in-code').value) connect();
+    });
+    </script>
+</body>
+</html>
