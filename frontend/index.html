@@ -532,9 +532,9 @@
     // These numbers are for the demo and must be calibrated on real sensors.
     function localStage(r) {
         const t = r.tvoc, p = r.pm25;
-        if (t >= 1400 || p >= 2.8) return 3;
-        if (t >= 900 || p >= 2.3) return 2;
-        if (t >= 500) return 1;
+        if (t >= 1000 || p >= 2.8) return 3;
+        if (t >= 600 || p >= 2.3) return 2;
+        if (t >= 300) return 1;
         return 0;
     }
 
