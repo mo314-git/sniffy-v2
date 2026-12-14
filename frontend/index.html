@@ -532,9 +532,9 @@
     // These numbers are for the demo and must be calibrated on real sensors.
     function localStage(r) {
         const t = r.tvoc, p = r.pm25;
-        if (t >= 1000 || p >= 2.8) return 3;
-        if (t >= 600 || p >= 2.3) return 2;
-        if (t >= 300) return 1;
+        if (t >= 1400 || p >= 2.8) return 3;
+        if (t >= 900 || p >= 2.3) return 2;
+        if (t >= 500) return 1;
         return 0;
     }
 
@@ -546,10 +546,7 @@
         const last = rows[rows.length - 1];
         const valid = last.status === 'ok' || last.held === true;
         const stage = valid ? last.stage : null;
-        // no new reading for 60 s = device is offline: never show an old alarm as live
-        const ageMs = Date.now() - new Date(last.ts).getTime();
-        const stale = ageMs > 60000;
-        const local = stale ? 0 : localStage(last);
+        const local = localStage(last);
 
         // count only genuinely new readings, never the same one twice
         if (last.ts !== lastReadingTs) {
@@ -573,7 +570,7 @@
         $('live-pm25').innerHTML = last.pm25.toFixed(1) + '<span class="text-base text-gray-500"> ug</span>';
 
         const nameEl = $('stage-name');
-        nameEl.textContent = stale ? 'Offline' : STAGE_NAMES[local];
+        nameEl.textContent = STAGE_NAMES[local];
         nameEl.style.color = STAGE_COLORS[local];
         nameEl.style.textShadow = '0 0 24px ' + STAGE_COLORS[local] + '66';
         $('stage-conf').textContent = last.confidence != null ? Math.round(last.confidence * 100) + '%' : '--';
@@ -599,9 +596,7 @@
         const confirmTxt = (valid && modelCount > 0 && modelCount < 3)
             ? '  |  confirming ' + modelCount + '/3'
             : '';
-        $('stage-sub').textContent = stale
-            ? 'device offline, last reading ' + Math.round(ageMs / 1000) + ' s ago  |  ' + new Date(last.ts).toLocaleTimeString()
-            : 'device rule, instant  |  ' + new Date(last.ts).toLocaleTimeString();
+        $('stage-sub').textContent = 'device rule, instant  |  ' + new Date(last.ts).toLocaleTimeString();
 
         // actuators follow the same rule as the ESP32 firmware
         const alarmOn = eff >= 2;
