@@ -546,9 +546,9 @@
         const last = rows[rows.length - 1];
         const valid = last.status === 'ok' || last.held === true;
         const stage = valid ? last.stage : null;
-        // no new reading for 15 s = device is offline: never show an old alarm as live
+        // no new reading for 60 s = device is offline: never show an old alarm as live
         const ageMs = Date.now() - new Date(last.ts).getTime();
-        const stale = ageMs > 15000;
+        const stale = ageMs > 60000;
         const local = stale ? 0 : localStage(last);
 
         // count only genuinely new readings, never the same one twice
