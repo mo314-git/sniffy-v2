@@ -562,7 +562,9 @@
             }
         }
         const shownModel = modelConfirmed;
-        const eff = local;   // القرار للجهاز. الموديل بيتعرض بس ومش بيأثر في حاجة
+        // The model decides. Until it has confirmed a stage (3 repeats) the page stays Safe/calibrating.
+        const modelReady = (shownModel !== null && shownModel !== undefined);
+        const eff = modelReady ? shownModel : 0;
 
         $('live-temp').innerHTML = last.temperature.toFixed(1) + '<span class="text-base text-gray-500"> C</span>';
         $('live-tvoc').innerHTML = Math.round(last.tvoc) + '<span class="text-base text-gray-500"> ppb</span>';
@@ -570,16 +572,16 @@
         $('live-pm25').innerHTML = last.pm25.toFixed(1) + '<span class="text-base text-gray-500"> ug</span>';
 
         const nameEl = $('stage-name');
-        nameEl.textContent = STAGE_NAMES[local];
-        nameEl.style.color = STAGE_COLORS[local];
-        nameEl.style.textShadow = '0 0 24px ' + STAGE_COLORS[local] + '66';
+        nameEl.textContent = modelReady ? STAGE_NAMES[eff] : 'Calibrating';
+        nameEl.style.color = modelReady ? STAGE_COLORS[eff] : '#828ca1';
+        nameEl.style.textShadow = modelReady ? '0 0 24px ' + STAGE_COLORS[eff] + '66' : 'none';
         $('stage-conf').textContent = last.confidence != null ? Math.round(last.confidence * 100) + '%' : '--';
         const modelKnown = (shownModel !== null && shownModel !== undefined);
         $('local-rule').textContent = 'Model (server): ' + (modelKnown ? STAGE_NAMES[shownModel] : 'calibrating');
         $('local-rule').style.color = modelKnown ? STAGE_COLORS[shownModel] : '#828ca1';
 
         // Monitoring banner: the model is ahead of the device. Display only, never an action.
-        const gapUp = modelKnown && shownModel > local && local < 2;
+        const gapUp = false;   // the model is the decider now, so no gap banner
         const banner = $('model-banner');
         if (gapUp) {
             banner.classList.remove('hidden');
@@ -596,7 +598,7 @@
         const confirmTxt = (valid && modelCount > 0 && modelCount < 3)
             ? '  |  confirming ' + modelCount + '/3'
             : '';
-        $('stage-sub').textContent = 'device rule, instant  |  ' + new Date(last.ts).toLocaleTimeString();
+        $('stage-sub').textContent = 'model decision  |  ' + new Date(last.ts).toLocaleTimeString();
 
         // actuators follow the same rule as the ESP32 firmware
         const alarmOn = eff >= 2;
